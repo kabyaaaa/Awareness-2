@@ -4,15 +4,16 @@ The entire Nepal Civic Awareness application runs on **one unified Supabase proj
 
 ## Canonical Schema & Migrations
 
-- **`supabase/schema.sql`** — Single source of truth containing all 32 tables, enums, indexes, functions, triggers, Row Level Security (RLS) policies, all 6 storage buckets & policies, Google OAuth profile synchronization, and idempotent bilingual sample content (50 published articles + canonical tags). Zero `DROP TABLE` statements.
+- **`supabase/schema.sql`** — Single source of truth containing all 33 tables, enums, indexes, functions, triggers, Row Level Security (RLS) policies, schema/table grants, all 6 storage buckets & policies, Google OAuth profile synchronization, and idempotent bilingual sample content (50 published articles + canonical tags). Zero `DROP TABLE` statements.
 - **`supabase/migrations/202612310000_unified_schema.sql`** — Identical consolidated migration for Supabase CLI (`supabase db push`) on fresh projects or full idempotent schema verification.
 - **`supabase/migrations/202701010001_google_oauth_profile_sync.sql`** — Lightweight additive upgrade migration for **already-provisioned** databases that only need to update `handle_new_auth_user()` and `handle_auth_user_updated()` for Google OAuth metadata (`name`/`full_name`, HTTPS-only `avatar_url`/`picture`, and `email_verified` sync).
+- **`supabase/migrations/202701020001_grants_and_donations.sql`** — Non-destructive upgrade adding `public.campaign_donations`, `create_campaign_donation(...)`, and explicit `anon` / `authenticated` schema and table grants required alongside RLS.
 
 ### Fresh Supabase Project Setup
 Run `supabase/schema.sql` once in the **Supabase SQL Editor** (or run `supabase db push` with the Supabase CLI).
 
 ### Upgrading an Existing Supabase Project
-Do **not** drop tables or reset your database. Run `supabase/migrations/202701010001_google_oauth_profile_sync.sql` in the SQL Editor (or run `supabase/schema.sql`, which uses `IF NOT EXISTS`, `CREATE OR REPLACE FUNCTION`, `DROP POLICY IF EXISTS ... CREATE POLICY`, and `ON CONFLICT DO NOTHING` to preserve all existing records).
+Do **not** drop tables or reset your database. Run `supabase/migrations/202701020001_grants_and_donations.sql` (and `202701010001_google_oauth_profile_sync.sql` if needed) in the SQL Editor to enable REST grants, persistent donations, and Google OAuth metadata syncing without touching existing records.
 
 ## Storage Buckets (6 total)
 

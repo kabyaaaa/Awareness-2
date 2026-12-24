@@ -9,12 +9,13 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { AWARENESS_CATEGORIES } from '../config/categories';
+import { useAuth } from '../context/AuthContext';
 import { useI18n } from '../i18n/I18nContext';
 import { listPublicCampaigns } from '../services/campaignService';
+import { listMyDonations, recordCampaignDonation } from '../services/donationService';
 import type { CampaignRecord } from '../types/campaigns';
 import { formatPublishedDate } from '../utils/content';
 import {
-  buildDonationReceipt,
   DONATION_PRESETS_NPR,
   formatNprAmount,
   validateDonationAmount,
@@ -33,6 +34,7 @@ import { LoadingState } from '../components/ui/LoadingState';
  */
 export default function DonationDemoPage() {
   const { locale, t } = useI18n();
+  const { isAuthenticated } = useAuth();
   const [searchParams] = useSearchParams();
   const initialCampaignParam = searchParams.get('campaign') ?? '';
 
@@ -44,6 +46,7 @@ export default function DonationDemoPage() {
   const [customAmount, setCustomAmount] = useState<string>(String(DONATION_PRESETS_NPR[2]));
   const [supporterNote, setSupporterNote] = useState<string>('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [submitting, setSubmitting] = useState(false);
 
   const [activeReceipt, setActiveReceipt] = useState<DonationReceipt | null>(null);
   const [sessionHistory, setSessionHistory] = useState<DonationReceipt[]>([]);
@@ -69,6 +72,24 @@ export default function DonationDemoPage() {
       active = false;
     };
   }, [locale]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return;
+    }
+    let active = true;
+    listMyDonations(8).then((rows) => {
+      if (!active || rows.length === 0) return;
+      setSessionHistory((prev) => {
+        const seen = new Set(rows.map((r) => r.referenceId));
+        const merged = [...rows, ...prev.filter((r) => !seen.has(r.referenceId))];
+        return merged.slice(0, 8);
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated]);
 
   const selectedCampaign = useMemo(
     () => campaigns.find((item) => item.slug === selectedCampaignSlug) ?? null,
@@ -126,8 +147,10 @@ export default function DonationDemoPage() {
     });
   }
 
-  function handleConfirmDonation(event: FormEvent) {
+  async function handleConfirmDonation(event: FormEvent) {
     event.preventDefault();
+    if (submitting) return;
+
     const validation = validateDonationInput({
       campaignSlug: selectedCampaignSlug,
       amountRaw: customAmount,
@@ -149,25 +172,33 @@ export default function DonationDemoPage() {
       return;
     }
 
-    const receipt = buildDonationReceipt({
-      campaignSlug: selectedCampaign.slug,
-      campaignTitles: {
-        en: selectedCampaign.translations.en?.title ?? selectedCampaign.slug,
-        ne:
-          selectedCampaign.translations.ne?.title ??
-          selectedCampaign.translations.en?.title ??
-          selectedCampaign.slug,
-      },
-      categorySlug: selectedCampaign.categorySlug,
-      organizationName:
-        selectedCampaign.organizationName ?? t.campaigns.platformOrganizerFallback,
-      amountNpr: validation.amountNpr,
-      supporterNote,
-    });
+    setSubmitting(true);
+    try {
+      const { receipt } = await recordCampaignDonation(
+        {
+          campaignSlug: selectedCampaign.slug,
+          campaignTitles: {
+            en: selectedCampaign.translations.en?.title ?? selectedCampaign.slug,
+            ne:
+              selectedCampaign.translations.ne?.title ??
+              selectedCampaign.translations.en?.title ??
+              selectedCampaign.slug,
+          },
+          categorySlug: selectedCampaign.categorySlug,
+          organizationName:
+            selectedCampaign.organizationName ?? t.campaigns.platformOrganizerFallback,
+          amountNpr: validation.amountNpr,
+          supporterNote,
+        },
+        locale,
+      );
 
-    setFieldErrors({});
-    setActiveReceipt(receipt);
-    setSessionHistory((prev) => [receipt, ...prev].slice(0, 8));
+      setFieldErrors({});
+      setActiveReceipt(receipt);
+      setSessionHistory((prev) => [receipt, ...prev].slice(0, 8));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   function handleResetDonation() {
@@ -406,7 +437,7 @@ export default function DonationDemoPage() {
                     <Link to="/campaigns" className={getButtonClasses('ghost')}>
                       {t.donation.returnCampaignsButton}
                     </Link>
-                    <Button type="submit" variant="primary" size="lg">
+                    <Button type="submit" variant="primary" size="lg" isLoading={submitting}>
                       <span className="inline-flex items-center gap-2">
                         <HeartHandshake className="h-4 w-4 shrink-0" aria-hidden="true" />
                         {t.donation.confirmButton}

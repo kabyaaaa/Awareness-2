@@ -18,13 +18,14 @@ This guide walks through deploying the consolidated **Nepal Civic Awareness Plat
 
 All previous phase-specific SQL migrations have been consolidated into one single source of truth (zero `DROP TABLE` statements):
 
-- **`supabase/schema.sql`** — Complete idempotent database schema (32 tables, enums, indexes, RLS policies, 6 storage buckets, Google OAuth triggers, and 50 bilingual sample articles).
+- **`supabase/schema.sql`** — Complete idempotent database schema (33 tables, enums, indexes, RLS policies, role grants, 6 storage buckets, Google OAuth triggers, and 50 bilingual sample articles).
 - **`supabase/migrations/202612310000_unified_schema.sql`** — Mirror of `supabase/schema.sql` for Supabase CLI workflows.
 - **`supabase/migrations/202701010001_google_oauth_profile_sync.sql`** — Minimal non-destructive upgrade migration for already-provisioned databases that only need the updated Google OAuth profile sync triggers.
+- **`supabase/migrations/202701020001_grants_and_donations.sql`** — Non-destructive upgrade adding `campaign_donations`, `create_campaign_donation`, and `anon`/`authenticated` schema & table grants.
 
 ### Apply the Schema
 - **Fresh project:** Open **Supabase Dashboard -> SQL Editor**, paste `supabase/schema.sql`, and run it once (or run `supabase db push` with the Supabase CLI).
-- **Existing project:** Run `supabase/migrations/202701010001_google_oauth_profile_sync.sql` to enable Google OAuth metadata syncing without touching existing records or re-seeding sample content.
+- **Existing project:** Run `supabase/migrations/202701020001_grants_and_donations.sql` (and `202701010001_google_oauth_profile_sync.sql` if needed) without touching existing records or re-seeding sample content.
 
 ### Verify Storage Buckets
 Confirm all 6 buckets exist:

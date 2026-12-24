@@ -162,7 +162,7 @@ export async function listDiscussions(
         created_at,
         updated_at,
         awareness_categories!inner(slug),
-        user_profiles!inner(display_name)
+        user_profiles(display_name)
       `);
 
     if (!params.includeModerated) {
@@ -210,7 +210,7 @@ export async function fetchDiscussionDetail(id: string): Promise<{
           created_at,
           updated_at,
           awareness_categories!inner(slug),
-          user_profiles!inner(display_name)
+          user_profiles(display_name)
         `)
         .eq('id', id)
         .maybeSingle(),
@@ -225,7 +225,7 @@ export async function fetchDiscussionDetail(id: string): Promise<{
           moderation_status,
           created_at,
           updated_at,
-          user_profiles!inner(display_name)
+          user_profiles(display_name)
         `)
         .eq('discussion_id', id)
         .order('created_at', { ascending: true }),

@@ -36,6 +36,7 @@ export const DB_TABLES = {
   impactVerifications: 'impact_verifications',
   platformSettings: 'platform_settings',
   adminAuditLogs: 'admin_audit_logs',
+  campaignDonations: 'campaign_donations',
 } as const;
 
 export const STORAGE_BUCKETS = {
@@ -62,6 +63,7 @@ export const DB_RPCS = {
   adminUpdatePlatformSetting: 'admin_update_platform_setting',
   adminGetOverviewMetrics: 'admin_get_overview_metrics',
   matchPublishedArticleIds: 'match_published_article_ids',
+  createCampaignDonation: 'create_campaign_donation',
 } as const;
 
 export type DbTableName = (typeof DB_TABLES)[keyof typeof DB_TABLES];
